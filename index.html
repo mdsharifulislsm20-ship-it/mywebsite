@@ -1,0 +1,261 @@
+<!DOCTYPE html>
+<html lang="bn">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>রোজিনা আক্তার</title>
+<style>
+*{box-sizing:border-box;}
+html,body{margin:0;padding:0;width:100%;overflow-x:hidden;font-family:Arial,sans-serif;background:linear-gradient(to bottom,#001a4d,#003366);color:white;}
+.heart-wrapper{display:flex;justify-content:center;margin-top:60px;margin-bottom:40px;}
+.heart{width:260px;height:260px;background:linear-gradient(145deg,#ff66cc,#ff1493);border-radius:50%;display:flex;justify-content:center;align-items:center;text-align:center;font-size:26px;font-weight:bold;box-shadow:0 0 30px #ff66cc;}
+.star{position:fixed;top:-10px;width:4px;height:4px;background:white;border-radius:50%;animation:fall linear infinite;z-index:1;}
+@keyframes fall{to{transform:translateY(100vh);opacity:0;}}
+.container{width:100%;max-width:700px;margin:auto;padding:10px;position:relative;z-index:2;}
+.post{background:rgba(0,0,0,0.6);padding:15px;border-radius:15px;margin-bottom:30px;position:relative;}
+.post img{width:100%;max-height:400px;object-fit:cover;border-radius:10px;margin-bottom:10px;cursor:pointer;}
+.post h5{background:#ff1493;padding:8px;border-radius:8px;text-align:center;}
+.author{background:linear-gradient(145deg,#ff66cc,#ff1493);padding:6px;border-radius:8px;text-align:center;font-style:italic;margin-bottom:8px;}
+.actions{margin-top:10px;display:flex;align-items:center;justify-content:space-between;}
+.like-btn{background:#ff1493;border:none;padding:6px 12px;border-radius:6px;cursor:pointer;color:white;}
+.comment-box{margin-top:10px;}
+.comment-box input{width:70%;padding:6px;border-radius:5px;border:none;}
+.comment-box button{padding:6px 10px;border:none;border-radius:5px;background:#ff66cc;color:white;cursor:pointer;}
+.comment{background:rgba(255,255,255,0.1);padding:6px;border-radius:6px;margin-top:5px;font-size:14px;}
+.more-comments-btn{background:#ff1493;border:none;padding:4px 8px;border-radius:5px;color:white;cursor:pointer;margin-top:5px;}
+#formToggle{width:100%;max-width:700px;margin:30px auto 0 auto;cursor:pointer;background:linear-gradient(145deg,#ff66cc,#ff1493);border-radius:10px;padding:10px 15px;font-weight:bold;display:flex;align-items:center;justify-content:space-between;box-shadow:3px 3px 8px #b30059;display:none;}
+#adminForm{width:100%;max-width:700px;margin:0 auto 30px auto;padding:15px;background:rgba(255,255,255,0.1);border-radius:10px;display:none;}
+#adminForm input,#adminForm textarea{width:100%;padding:8px;margin-bottom:10px;border-radius:5px;border:none;}
+#loginBtn{position:fixed;top:15px;right:15px;padding:8px 12px;background:#ff1493;color:white;border:none;border-radius:6px;cursor:pointer;z-index:20;}
+#loginForm{display:none;position:fixed;top:50px;right:15px;width:300px;background:rgba(0,0,0,0.9);padding:15px;border-radius:10px;z-index:20;}
+#loginForm input{width:100%;padding:8px;margin-bottom:10px;border-radius:5px;border:none;}
+#loginForm button{width:100%;padding:8px;border-radius:5px;border:none;background:#ff1493;color:white;cursor:pointer;}
+.modal {display:none;position:fixed;z-index:10;padding-top:60px;left:0;top:0;width:100%;height:100%;overflow:auto;background-color: rgba(0,0,0,0.9);}
+.modal-content {margin:auto;display:block;max-width:90%;max-height:90%;border-radius:10px;}
+.close {position:absolute;top:20px;right:35px;color:#fff;font-size:40px;font-weight:bold;cursor:pointer;}
+.menu-btn{cursor:pointer;font-size:24px;font-weight:bold;position:absolute;top:10px;right:10px;}
+.menu-options{display:none;position:absolute;top:40px;right:10px;background:rgba(0,0,0,0.8);padding:5px;border-radius:6px;z-index:5;}
+.menu-options button{display:block;background:#ff1493;color:white;border:none;padding:5px 10px;border-radius:5px;margin:2px 0;cursor:pointer;}
+@media(max-width:600px){.container{max-width:100%;}.heart{width:200px;height:200px;}.heart-text{font-size:20px;}}
+</style>
+</head>
+<body>
+
+<div class="heart-wrapper">
+  <div class="heart">হ্যালো ফ্রেন্ডস..!<br>আমার পেইজে স্বাগতম</div>
+</div>
+
+<button id="loginBtn" onclick="toggleLogin()">Admin Login</button>
+
+<div id="loginForm">
+  <h3>Admin Login</h3>
+  <input type="email" id="loginEmail" placeholder="Email">
+  <input type="password" id="loginPassword" placeholder="Password">
+  <button onclick="login()">Login</button>
+</div>
+
+<div id="formToggle">নতুন পোস্ট যোগ করো <span id="toggleIcon">+</span></div>
+<div id="adminForm">
+  <input type="text" id="newHeadline" placeholder="হেডলাইন">
+  <textarea id="newText" placeholder="লেখা"></textarea>
+  <input type="file" id="newImageFile" accept="image/*">
+  <button onclick="addPost()">যোগ করো</button>
+</div>
+
+<div class="container" id="postContainer"></div>
+
+<div id="imgModal" class="modal">
+  <span class="close">&times;</span>
+  <img class="modal-content" id="modalImage">
+</div>
+
+<script src="https://www.gstatic.com/firebasejs/9.23.0/firebase-app-compat.js"></script>
+<script src="https://www.gstatic.com/firebasejs/9.23.0/firebase-database-compat.js"></script>
+<script src="https://www.gstatic.com/firebasejs/9.23.0/firebase-auth-compat.js"></script>
+
+<script>
+// Firebase Config
+const firebaseConfig = {
+  apiKey: "AIzaSyDfEWTHmi-vRY7ff6Z5NrPmrtxIp1ebpnk",
+  authDomain: "junayed-page.firebaseapp.com",
+  databaseURL: "https://junayed-page-default-rtdb.firebaseio.com",
+  projectId: "junayed-page",
+  storageBucket: "junayed-page.firebasestorage.app",
+  messagingSenderId: "525325684802",
+  appId: "1:525325684802:web:b1d5611ea38babc0af5ddb",
+  measurementId: "G-501YM883B9"
+};
+firebase.initializeApp(firebaseConfig);
+const db = firebase.database();
+const auth = firebase.auth();
+
+// Stars
+for(let i=0;i<60;i++){
+  let star=document.createElement("div");
+  star.className="star";
+  star.style.left=Math.random()*100+"vw";
+  star.style.animationDuration=(Math.random()*4+3)+"s";
+  document.body.appendChild(star);
+}
+
+// Admin Login Toggle
+function toggleLogin(){
+  const f=document.getElementById("loginForm");
+  f.style.display = (f.style.display==="" || f.style.display==="none")?"block":"none";
+}
+
+// Persistent Admin Login
+let currentAdmin = localStorage.getItem("currentAdmin") || null;
+if(currentAdmin){
+  document.getElementById("formToggle").style.display="flex";
+}
+
+// Admin login with Firebase Auth
+function login(){
+  const email = document.getElementById("loginEmail").value.trim();
+  const password = document.getElementById("loginPassword").value.trim();
+  auth.signInWithEmailAndPassword(email,password)
+    .then(userCredential=>{
+      if(email==="junayed@gmail.com" || email==="rozy@gmail.com"){
+        currentAdmin=email;
+        localStorage.setItem("currentAdmin", email);
+        document.getElementById("loginForm").style.display="none";
+        document.getElementById("formToggle").style.display="flex";
+        alert("Welcome Admin: "+email);
+      } else { auth.signOut(); alert("Not authorized"); }
+    })
+    .catch(error=>{alert("Login Failed: "+error.message);});
+}
+
+// Admin form toggle
+const formToggle=document.getElementById("formToggle");
+const adminForm=document.getElementById("adminForm");
+const toggleIcon=document.getElementById("toggleIcon");
+formToggle.addEventListener("click",()=>{
+  if(adminForm.style.display===""||adminForm.style.display==="none"){adminForm.style.display="block";toggleIcon.textContent="-";}
+  else{adminForm.style.display="none";toggleIcon.textContent="+";}
+});
+
+// Modal
+const modal = document.getElementById("imgModal");
+const modalImg = document.getElementById("modalImage");
+const span = modal.querySelector(".close");
+document.addEventListener("click", function(e){
+  if(e.target.tagName === "IMG" && e.target.closest(".post")){
+    modal.style.display = "block";
+    modalImg.src = e.target.src;
+  }
+});
+span.onclick = function() { modal.style.display = "none"; }
+modal.onclick = function(e){ if(e.target === modal) modal.style.display="none"; }
+
+// Render Posts
+function renderPosts(posts){
+  const container=document.getElementById("postContainer");
+  container.innerHTML="";
+  posts.sort((a,b)=>b.timestamp-a.timestamp); // নতুন পোস্ট উপরে
+  posts.forEach((post)=>{
+    const div=document.createElement("div");
+    div.className="post";
+    const allComments=post.comments||[];
+    const visibleComments=allComments.slice(0,3);
+    const hiddenComments=allComments.slice(3);
+    div.innerHTML=`
+      <div class="author">লেখক: রোজিনা আক্তার</div>
+      ${post.image?`<img src="${post.image}">`:''}
+      <h5>${post.headline}</h5>
+      <p>${post.text}</p>
+      <div class="actions">
+        <button class="like-btn" onclick="likePost('${post.id}')">👍 Like (${post.likes||0})</button>
+        <div class="menu-btn" onclick="toggleMenu('${post.id}')">⋮</div>
+        <div class="menu-options" id="menu${post.id}">
+          <button onclick="editPost('${post.id}')">Edit</button>
+          <button onclick="deletePost('${post.id}')">Delete</button>
+        </div>
+      </div>
+      <div class="comment-box">
+        <input type="text" id="commentInput${post.id}" placeholder="কমেন্ট লিখুন">
+        <button onclick="addComment('${post.id}')">Post</button>
+      </div>
+      <div id="commentList${post.id}">
+        ${visibleComments.map(c=>`<div class="comment">${c}</div>`).join('')}
+        ${hiddenComments.length>0?`<button class="more-comments-btn" id="moreBtn${post.id}" onclick="showMoreComments('${post.id}')">More Comments (${hiddenComments.length})</button>`:''}
+        <div id="hiddenComments${post.id}" style="display:none;">
+          ${hiddenComments.map(c=>`<div class="comment">${c}</div>`).join('')}
+        </div>
+      </div>
+    `;
+    container.appendChild(div);
+  });
+}
+
+function toggleMenu(postId){
+  const menu=document.getElementById("menu"+postId);
+  menu.style.display=(menu.style.display==="block")?"none":"block";
+}
+
+function showMoreComments(postId){
+  document.getElementById("hiddenComments"+postId).style.display="block";
+  document.getElementById("moreBtn"+postId).style.display="none";
+}
+
+// Load Posts
+const postsRef = db.ref("posts");
+postsRef.on("value", snapshot=>{
+  const data = snapshot.val()||{};
+  renderPosts(Object.keys(data).map(key=>({...data[key],id:key})));
+});
+
+// Add Post
+function addPost(){
+  if(!currentAdmin) {alert("Admin login required to add post"); return;}
+  const h=document.getElementById("newHeadline").value;
+  const t=document.getElementById("newText").value;
+  const fileInput=document.getElementById("newImageFile");
+  const file=fileInput.files[0];
+  if(!h||!t){alert("হেডলাইন ও লেখা পূরণ করুন"); return;}
+  if(file){
+    const reader=new FileReader();
+    reader.onload=function(e){
+      postsRef.push().set({headline:h,text:t,image:e.target.result,likes:0,comments:[],timestamp:Date.now()});
+      document.getElementById("newHeadline").value="";
+      document.getElementById("newText").value="";
+      fileInput.value="";
+    }
+    reader.readAsDataURL(file);
+  }else{
+    postsRef.push().set({headline:h,text:t,image:"",likes:0,comments:[],timestamp:Date.now()});
+    document.getElementById("newHeadline").value="";
+    document.getElementById("newText").value="";
+  }
+}
+
+// Like
+function likePost(id){
+  db.ref("posts/"+id+"/likes").transaction(likes=>(likes||0)+1);
+}
+
+// Comment
+function addComment(id){
+  const input=document.getElementById("commentInput"+id);
+  const text=input.value.trim();
+  if(text==="") return;
+  db.ref("posts/"+id+"/comments").transaction(list=>{ if(list){list.push(text);}else{list=[text];} return list; });
+  input.value="";
+}
+
+// Edit/Delete
+function deletePost(id){ if(!currentAdmin) return; db.ref("posts/"+id).remove(); }
+function editPost(id){
+  if(!currentAdmin) return;
+  db.ref("posts/"+id).once("value").then(s=>{
+    const p=s.val();
+    document.getElementById("newHeadline").value=p.headline;
+    document.getElementById("newText").value=p.text;
+    s.ref.remove();
+    adminForm.style.display="block";
+  });
+}
+</script>
+</body>
+</html>
